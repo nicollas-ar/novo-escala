@@ -298,6 +298,22 @@ input[type="search"] {
   border: 2px solid var(--linha); border-radius: 12px; background: #fff; color: var(--texto);
 }
 
+/* ---------- registro de sorteios ---------- */
+.lista-registro { display: grid; gap: 12px; }
+.registro {
+  display: grid; grid-template-columns: 96px 1fr; gap: 14px; background: #fff;
+  border: 2px solid var(--linha); border-left: 6px solid var(--vinho); border-radius: 14px; padding: 14px;
+}
+.registro-quando { display: grid; align-content: start; color: var(--vinho); font-size: .9rem; }
+.registro-quando span { font-variant-numeric: tabular-nums; font-weight: 700; }
+.registro-corpo h2 { margin: 0 0 2px; color: var(--verde-escuro); font-size: 1.05rem; }
+.registro-corpo .suave { margin: 0 0 8px; font-size: .85rem; }
+.registro-pessoas { margin: 0; padding-left: 18px; font-size: .92rem; }
+@media (max-width: 480px) {
+  .registro { grid-template-columns: 1fr; gap: 6px; }
+  .registro-quando { display: flex; gap: 8px; }
+}
+
 /* ---------- leitura na fonte oficial ---------- */
 .liturgia-leitura { margin-bottom: 24px; }
 .liturgia-quadro {

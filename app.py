@@ -780,6 +780,73 @@ def restaurar():
     return redirect(url_for("painel"))
 
 
+# ------------------------------------------------------- área do superadministrador
+# Não há link para esta área em nenhuma página. Ela só existe quando a variável de
+# ambiente SUPERADMIN_SENHA está definida no servidor; sem ela, a rota responde 404.
+
+def _senha_super():
+    return os.environ.get("SUPERADMIN_SENHA", "")
+
+
+def _sem_rastro(resp):
+    resp = app.make_response(resp)
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.route("/superadministrador", methods=["GET", "POST"])
+def superadministrador():
+    senha_certa = _senha_super()
+    if not senha_certa:
+        abort(404)
+
+    if request.method == "POST":
+        if request.form.get("acao") == "sair":
+            session.pop("super", None)
+            return redirect(url_for("superadministrador"))
+        ip = request.remote_addr or "?"
+        chave = "super:" + ip
+        falhas, ate = TENTATIVAS.get(chave, (0, 0))
+        if ate > time.time():
+            flash("Muitas tentativas. Aguarde alguns minutos e tente de novo.", "erro")
+            return _sem_rastro((render_template("superadministrador.html", logado=False), 429))
+        enviada = request.form.get("senha", "")
+        if secrets.compare_digest(enviada.encode(), senha_certa.encode()):
+            session["super"] = True
+            session.permanent = True
+            TENTATIVAS.pop(chave, None)
+            return redirect(url_for("superadministrador"))
+        falhas += 1
+        TENTATIVAS[chave] = (falhas, time.time() + BLOQUEIO_SEG if falhas >= MAX_FALHAS else 0)
+        flash("Senha incorreta.", "erro")
+        return _sem_rastro((render_template("superadministrador.html", logado=False), 401))
+
+    if not session.get("super"):
+        return _sem_rastro(render_template("superadministrador.html", logado=False))
+
+    registros = get_db().execute(
+        "SELECT * FROM historico_sorteios ORDER BY id DESC LIMIT 2000"
+    ).fetchall()
+    sorteios = []
+    for r in registros:
+        try:
+            pessoas = json.loads(r["resultado"])
+        except (TypeError, ValueError):
+            pessoas = []
+        feito = r["criado_em"] or ""
+        sorteios.append({
+            "id": r["id"], "missa": r["nome_missa"], "data_missa": r["data_missa"],
+            "hora_missa": r["hora_missa"], "coordenador": r["coordenador"], "pessoas": pessoas,
+            "dia_sorteio": feito[:10], "hora_sorteio": feito[11:19],
+            "missa_excluida": False,
+        })
+    ids_existentes = {m["id"] for m in get_db().execute("SELECT id FROM missas").fetchall()}
+    for s, r in zip(sorteios, registros):
+        s["missa_excluida"] = r["missa_id"] not in ids_existentes
+    return _sem_rastro(render_template("superadministrador.html", logado=True, sorteios=sorteios))
+
+
 # ------------------------------------------------------------ cerimoniários
 
 @app.route("/admin/cerimoniarios")

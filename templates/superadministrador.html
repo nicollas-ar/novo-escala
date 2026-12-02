@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block titulo %}Escala cerimoniarios do Limão{% endblock %}
+{% block cabeca %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block classe_main %}estreito{% endblock %}
+{% block conteudo %}
+{% if not logado %}
+<section class="caixa caixa-estreita">
+  <h1>Acesso restrito</h1>
+  <form method="post" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Senha
+      <input type="password" name="senha" autocomplete="current-password" required autofocus data-mostrar-senha>
+    </label>
+    <button type="submit" class="btn btn-verde">Entrar</button>
+  </form>
+</section>
+{% else %}
+<div class="cabecalho-painel">
+  <h1 class="titulo-pagina">Registro de sorteios</h1>
+  <form method="post" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" name="acao" value="sair" class="btn btn-contorno btn-pequeno">Sair desta área</button>
+  </form>
+</div>
+<p class="suave">Todos os sorteios feitos no site, do mais recente para o mais antigo, com o dia e a hora exata (horário de Brasília) em que cada um aconteceu. Total: <strong>{{ sorteios|length }}</strong>.</p>
+
+{% if sorteios %}
+  <input type="search" id="busca-registro" class="busca-disp" placeholder="Filtrar por missa, pessoa ou coordenador…"
+         aria-label="Filtrar sorteios" autocomplete="off" hidden>
+  <p class="suave" id="resumo-registro" role="status"></p>
+  <div class="lista-registro">
+  {% for s in sorteios %}
+    <article class="registro">
+      <div class="registro-quando">
+        <strong>{{ s.dia_sorteio|data_curta if s.dia_sorteio else "—" }}</strong>
+        <span>{{ s.hora_sorteio or "" }}</span>
+      </div>
+      <div class="registro-corpo">
+        <h2>{{ s.missa }}{% if s.missa_excluida %} <span class="selo-status rascunho">missa excluída</span>{% endif %}</h2>
+        <p class="suave">Missa de {{ s.data_missa|data_curta }} às {{ s.hora_missa|hora_fmt }} · sorteado por {{ s.coordenador }} · nº {{ s.id }}</p>
+        {% if s.pessoas %}
+          <ul class="registro-pessoas">
+            {% for p in s.pessoas %}<li><strong>{{ p.nome }}</strong> — {{ p.funcao }}</li>{% endfor %}
+          </ul>
+        {% else %}
+          <p class="suave">Ninguém foi sorteado.</p>
+        {% endif %}
+      </div>
+    </article>
+  {% endfor %}
+  </div>
+{% else %}
+  <section class="vazio"><p>Nenhum sorteio registrado ainda.</p></section>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if logado %}
+<script>
+  (function () {
+    var busca = document.getElementById('busca-registro');
+    if (!busca) return;
+    var itens = Array.prototype.slice.call(document.querySelectorAll('.registro'));
+    var resumo = document.getElementById('resumo-registro');
+    var norm = function (t) { return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+    var textos = itens.map(function (i) { return norm(i.textContent); });
+    busca.hidden = false;
+    busca.addEventListener('input', function () {
+      var termo = norm(busca.value.trim()), n = 0;
+      itens.forEach(function (item, k) {
+        var mostra = !termo || textos[k].indexOf(termo) !== -1;
+        item.hidden = !mostra;
+        if (mostra) n++;
+      });
+      resumo.textContent = termo ? n + ' sorteio' + (n === 1 ? '' : 's') + ' encontrado' + (n === 1 ? '' : 's') + '.' : '';
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}
