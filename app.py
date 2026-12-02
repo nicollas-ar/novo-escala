@@ -18,6 +18,7 @@ import database as dbm
 import liturgia_diaria
 import quiz_perguntas
 import santo_do_dia
+import sorteio as regras_sorteio
 from sorteio import (FUNCAO_PADRAO, FUNCOES_PADRAO, atribuir_funcoes,
                      contagens_para_painel, sortear_pessoas)
 
@@ -805,6 +806,21 @@ def superadministrador():
         if request.form.get("acao") == "sair":
             session.pop("super", None)
             return redirect(url_for("superadministrador"))
+        if request.form.get("acao") == "salvar_regras":
+            if not session.get("super"):
+                abort(403)
+            db = get_db()
+            modos = {chave: request.form.get("par_" + chave, "")
+                     for chave, *_ in regras_sorteio.PARES_CONTROLADOS}
+            if any(m not in regras_sorteio.MODOS for m in modos.values()):
+                flash("Escolha uma opção válida para cada par.", "erro")
+            elif (erro := regras_sorteio.validar_modos(modos)):
+                flash(erro, "erro")
+            else:
+                regras_sorteio.salvar_modos(db, modos)
+                db.commit()
+                flash("Regras do sorteio salvas. Valem a partir do próximo sorteio.", "ok")
+            return redirect(url_for("superadministrador", _anchor="regras"))
         ip = request.remote_addr or "?"
         chave = "super:" + ip
         falhas, ate = TENTATIVAS.get(chave, (0, 0))
@@ -844,7 +860,11 @@ def superadministrador():
     ids_existentes = {m["id"] for m in get_db().execute("SELECT id FROM missas").fetchall()}
     for s, r in zip(sorteios, registros):
         s["missa_excluida"] = r["missa_id"] not in ids_existentes
-    return _sem_rastro(render_template("superadministrador.html", logado=True, sorteios=sorteios))
+    modos = regras_sorteio.modos_dos_pares(get_db())
+    pares = [{"chave": chave, "a": a, "b": b, "modo": modos[chave], "padrao": padrao}
+             for chave, a, b, padrao in regras_sorteio.PARES_CONTROLADOS]
+    return _sem_rastro(render_template("superadministrador.html", logado=True, sorteios=sorteios,
+                                       pares=pares, opcoes=regras_sorteio.MODOS))
 
 
 # ------------------------------------------------------------ cerimoniários

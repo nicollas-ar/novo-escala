@@ -38,36 +38,82 @@ def contagens_para_painel(conn, hoje):
     return _contagens(conn, -1, hoje)
 
 
-# Regras fixas (só aparecem aqui no código).
-# Pares que nunca saem na mesma escala sorteada:
-REGRAS_FIXAS = []
+# Regras entre pares de pessoas. Os modos de cada par são escolhidos na área
+# restrita do site e ficam gravados na tabela "configuracoes".
+NUNCA = "nunca"        # nunca saem na mesma escala sorteada
+EVITAR = "evitar"      # só saem juntos se não houver mais ninguém para completar a escala
+SEMPRE = "sempre"      # se um é sorteado, o outro entra junto (se estiver disponível)
+SEM_REGRA = "livre"
+MODOS = {
+    SEM_REGRA: "Sem regra",
+    EVITAR: "Evitar juntos (só se não houver outra opção)",
+    NUNCA: "Nunca juntos",
+    SEMPRE: "Sempre juntos",
+}
 
-# Pares que só saem juntos se não houver mais ninguém disponível para completar a escala:
-REGRAS_SO_SE_NAO_HOUVER_OUTRA_OPCAO = [
-    ("Thabata", "Nicolas"),
+# (chave, pessoa A, pessoa B, modo padrão)
+PARES_CONTROLADOS = [
+    ("thabata_nicollas", "Thabata", "Nicollas Augusto", SEMPRE),
+    ("thabata_nicolas", "Thabata", "Nicolas", EVITAR),
+    ("nicolas_nicollas", "Nicolas", "Nicollas Augusto", SEM_REGRA),
 ]
-
-# Pares que SEMPRE saem juntos: se um é sorteado, o outro entra na mesma escala.
-# (Se um dos dois não estiver marcado como disponível, o outro pode sair sozinho.)
-REGRAS_SEMPRE_JUNTOS = [
-    ("Thabata", "Nicollas Augusto"),
-]
+_PREFIXO = "regra_par:"
 
 # Bônus de chance: (quem ganha o bônus, com quem, fator).
 # Quando "com quem" é sorteado para a missa, "quem ganha" tem essa chance multiplicada
-# (ex.: 1.2 = 20% a mais). Hoje vazio, porque REGRAS_SEMPRE_JUNTOS já garante a dupla.
+# (ex.: 1.2 = 20% a mais). Hoje vazio.
 BONUS_COM = []
+
+
+def modos_dos_pares(conn):
+    """chave do par -> modo atual (o padrão, se nunca foi alterado)."""
+    salvos = {r["chave"]: r["valor"] for r in conn.execute(
+        "SELECT chave, valor FROM configuracoes WHERE chave LIKE ?", (_PREFIXO + "%",))}
+    modos = {}
+    for chave, _a, _b, padrao in PARES_CONTROLADOS:
+        valor = salvos.get(_PREFIXO + chave, padrao)
+        modos[chave] = valor if valor in MODOS else padrao
+    return modos
+
+
+def validar_modos(modos):
+    """Mensagem de erro, ou None. Uma pessoa só pode ter um par "sempre juntos"."""
+    contagem = {}
+    for chave, a, b, _ in PARES_CONTROLADOS:
+        if modos.get(chave) == SEMPRE:
+            for pessoa in (a, b):
+                contagem[pessoa] = contagem.get(pessoa, 0) + 1
+    repetidos = [p for p, n in contagem.items() if n > 1]
+    if repetidos:
+        return (f"{repetidos[0]} não pode estar em dois pares “Sempre juntos” ao mesmo tempo. "
+                "Escolha só um.")
+    return None
+
+
+def salvar_modos(conn, modos):
+    for chave, *_ in PARES_CONTROLADOS:
+        if modos.get(chave) in MODOS:
+            conn.execute(
+                "INSERT INTO configuracoes (chave, valor) VALUES (?, ?) "
+                "ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor",
+                (_PREFIXO + chave, modos[chave]),
+            )
+
+
+def _pares_no_modo(conn, modo):
+    modos = modos_dos_pares(conn)
+    return [(a, b) for chave, a, b, _ in PARES_CONTROLADOS if modos[chave] == modo]
 
 
 def _ids_por_nome(conn):
     return {r["nome"]: r["id"] for r in conn.execute("SELECT id, nome FROM cerimoniarios")}
 
 
-def mapa_conflitos(conn, regras=None):
-    """id -> conjunto de ids que o sorteio não coloca juntos (por padrão, REGRAS_FIXAS)."""
+def mapa_conflitos(conn, regras):
+    """id -> conjunto de ids que o sorteio não coloca juntos, conforme a lista de pares."""
     ids = _ids_por_nome(conn)
     mapa = {}
-    for a, b in (REGRAS_FIXAS if regras is None else regras):
+    for a, b in regras:
         if a in ids and b in ids:
             mapa.setdefault(ids[a], set()).add(ids[b])
             mapa.setdefault(ids[b], set()).add(ids[a])
@@ -75,10 +121,10 @@ def mapa_conflitos(conn, regras=None):
 
 
 def mapa_juntos(conn):
-    """id -> id do parceiro que sempre sai junto (REGRAS_SEMPRE_JUNTOS)."""
+    """id -> id do parceiro que sempre sai junto (pares no modo "sempre")."""
     ids = _ids_por_nome(conn)
     mapa = {}
-    for a, b in REGRAS_SEMPRE_JUNTOS:
+    for a, b in _pares_no_modo(conn, SEMPRE):
         if a in ids and b in ids:
             mapa[ids[a]] = ids[b]
             mapa[ids[b]] = ids[a]
@@ -170,8 +216,8 @@ def sortear_pessoas(conn, missa_id, candidatos, n, hoje, rng=random, fixos=()):
         t = totais.get(cid, 0)
         return 1.0 / ((1 + r) ** 3) / (1 + t / 20.0)
 
-    duros = mapa_conflitos(conn)
-    moles = mapa_conflitos(conn, REGRAS_SO_SE_NAO_HOUVER_OUTRA_OPCAO)
+    duros = mapa_conflitos(conn, _pares_no_modo(conn, NUNCA))
+    moles = mapa_conflitos(conn, _pares_no_modo(conn, EVITAR))
     juntos = mapa_juntos(conn)
 
     # vaga extra numa escala que já existe: se alguém já escalado tem parceiro que

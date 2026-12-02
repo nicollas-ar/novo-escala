@@ -93,6 +93,10 @@ CREATE TABLE IF NOT EXISTS historico_sorteios (
     coordenador TEXT NOT NULL,
     resultado TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS configuracoes (
+    chave TEXT PRIMARY KEY,
+    valor TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_historico_sorteios_id ON historico_sorteios(id);
 CREATE INDEX IF NOT EXISTS idx_missas_data ON missas(data, hora);
 CREATE INDEX IF NOT EXISTS idx_escala_missa ON escala(missa_id);

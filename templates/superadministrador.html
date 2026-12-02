@@ -16,12 +16,41 @@
 </section>
 {% else %}
 <div class="cabecalho-painel">
-  <h1 class="titulo-pagina">Registro de sorteios</h1>
+  <h1 class="titulo-pagina">Área restrita</h1>
   <form method="post" class="inline">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button type="submit" name="acao" value="sair" class="btn btn-contorno btn-pequeno">Sair desta área</button>
   </form>
 </div>
+<nav class="atalhos" aria-label="Atalhos">
+  <a href="#regras">Regras do sorteio</a>
+  <a href="#registro">Registro de sorteios</a>
+</nav>
+
+<section class="caixa" id="regras">
+  <h2>Regras do sorteio</h2>
+  <p class="suave">Escolha como cada dupla é tratada no sorteio. Vale para os próximos sorteios (escalas já sorteadas não mudam). Ninguém mais vê estas regras.</p>
+  <form method="post" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for p in pares %}
+      <fieldset class="grupo regra-par">
+        <legend>{{ p.a }} + {{ p.b }}</legend>
+        <div class="opcoes-regra">
+          {% for valor, rotulo in opcoes.items() %}
+            <label class="opcao-regra">
+              <input type="radio" name="par_{{ p.chave }}" value="{{ valor }}" {% if p.modo == valor %}checked{% endif %}>
+              <span>{{ rotulo }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+    {% endfor %}
+    <p class="suave">“Sempre juntos”: se um for sorteado, o outro entra junto, desde que esteja marcado como disponível. Uma pessoa só pode estar em um par “Sempre juntos”. Se uma regra impedir de completar a escala, ela é liberada só naquele sorteio.</p>
+    <button type="submit" name="acao" value="salvar_regras" class="btn btn-verde">Salvar regras</button>
+  </form>
+</section>
+
+<h2 class="titulo-pagina" id="registro" style="font-size:1.35rem;margin-top:8px">Registro de sorteios</h2>
 <p class="suave">Todos os sorteios feitos no site, do mais recente para o mais antigo, com o dia e a hora exata (horário de Brasília) em que cada um aconteceu. Total: <strong>{{ sorteios|length }}</strong>.</p>
 
 {% if sorteios %}

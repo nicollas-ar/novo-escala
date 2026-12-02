@@ -320,3 +320,13 @@ input[type="search"] {
   display: block; width: 100%; height: clamp(30rem, 82vh, 60rem);
   border: 1px solid var(--linha); border-radius: var(--raio); background: #fff;
 }
+
+/* ---------- regras do sorteio (área restrita) ---------- */
+.opcoes-regra { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.opcao-regra {
+  display: flex !important; align-items: center; gap: 10px; padding: 10px 12px; min-height: 44px;
+  border: 2px solid var(--linha); border-radius: 12px; background: #fff; cursor: pointer; font-weight: 600;
+}
+.opcao-regra:has(input:checked) { border-color: var(--verde); background: #e7f3ec; color: var(--verde-escuro); }
+.opcao-regra input { width: 18px; height: 18px; accent-color: var(--verde); flex: none; margin: 0; }
+@media (max-width: 520px) { .opcoes-regra { grid-template-columns: 1fr; } }
