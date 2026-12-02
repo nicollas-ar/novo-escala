@@ -2,18 +2,44 @@
   (function () {
     var caixas = document.querySelectorAll('input[name="disponiveis"]');
     var contador = document.getElementById('contador-disp');
+    var quantidade = document.querySelector('input[name="quantidade"]');
+    var busca = document.getElementById('busca-disp');
     function atualizar() {
       var n = 0; caixas.forEach(function (c) { if (c.checked) n++; });
-      if (contador) contador.textContent = n + ' marcado' + (n === 1 ? '' : 's');
+      if (!contador) return;
+      var precisa = quantidade ? parseInt(quantidade.value, 10) || 0 : 0;
+      var texto = n + ' marcado' + (n === 1 ? '' : 's');
+      if (precisa && n < precisa) {
+        texto += ' · faltam ' + (precisa - n) + ' para completar ' + precisa + ' vagas';
+        contador.classList.add('contador-falta');
+      } else {
+        contador.classList.remove('contador-falta');
+      }
+      contador.textContent = texto;
     }
     document.querySelectorAll('[data-marcar]').forEach(function (b) {
       b.addEventListener('click', function () {
         var marcar = b.getAttribute('data-marcar') === 'todos';
-        caixas.forEach(function (c) { c.checked = marcar; });
+        caixas.forEach(function (c) {
+          // "Marcar todos" respeita a busca: marca só quem está aparecendo.
+          if (!marcar || !c.closest('label').hidden) c.checked = marcar;
+        });
         atualizar();
       });
     });
     caixas.forEach(function (c) { c.addEventListener('change', atualizar); });
+    if (quantidade) quantidade.addEventListener('input', atualizar);
+    if (busca) {
+      busca.hidden = false;
+      var semAcento = function (t) { return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+      busca.addEventListener('input', function () {
+        var termo = semAcento(busca.value.trim());
+        caixas.forEach(function (c) {
+          var label = c.closest('label');
+          label.hidden = termo && semAcento(label.textContent).indexOf(termo) === -1;
+        });
+      });
+    }
     atualizar();
   })();
 </script>

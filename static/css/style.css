@@ -258,6 +258,46 @@ input:focus, select:focus, textarea:focus { border-color: var(--verde); outline:
 .santo-texto p { margin: 0 0 12px; line-height: 1.6; }
 .santo-fonte { margin-top: 16px !important; font-size: .82rem; }
 
+/* ---------- "Quando eu sirvo?" ---------- */
+.busca-nome {
+  background: #fff; border: 2px solid var(--linha); border-left: 6px solid var(--verde);
+  border-radius: var(--raio); padding: 14px 16px; margin-bottom: 20px;
+}
+.busca-nome label { display: block; font-weight: 800; color: var(--verde-escuro); margin-bottom: 8px; }
+.busca-nome .suave { margin: 8px 0 0; }
+.busca-nome .suave:empty { display: none; }
+.equipe li.destaque {
+  background: var(--dourado-suave); border-radius: 999px 18px 18px 999px;
+  box-shadow: 0 0 0 4px var(--dourado-suave);
+}
+.equipe li.destaque .funcao { color: var(--verde-escuro); font-weight: 800; }
+.missa { position: relative; }
+.selo-topo { position: absolute; top: -14px; right: 26px; box-shadow: 0 2px 6px rgb(0 0 0 / 15%); }
+
+/* ---------- painel ---------- */
+.atalhos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
+.atalhos a {
+  padding: 6px 12px; border-radius: 999px; background: #fff; border: 1.5px solid var(--linha);
+  color: var(--verde-escuro); font-weight: 700; font-size: .85rem; text-decoration: none;
+}
+.atalhos a:hover { border-color: var(--verde); background: #e7f3ec; }
+.missa-rascunho { border-style: dashed; border-color: var(--dourado); }
+.secao-painel { margin-top: 28px; }
+.secao-painel .cabecalho-painel h2 { margin: 0; }
+[id] { scroll-margin-top: 12px; }
+
+/* ---------- formulários: busca, contador, senha, envio ---------- */
+.busca-disp { margin-bottom: 10px; }
+.pessoa-check[hidden] { display: none !important; }
+.contador-falta { color: var(--vinho); font-weight: 700; }
+.campo-senha { display: flex; gap: 8px; align-items: center; }
+.campo-senha input { flex: 1; min-width: 0; }
+.btn.enviando { opacity: .65; cursor: progress; }
+input[type="search"] {
+  font-family: inherit; font-size: 1rem; width: 100%; padding: 10px 12px;
+  border: 2px solid var(--linha); border-radius: 12px; background: #fff; color: var(--texto);
+}
+
 /* ---------- leitura na fonte oficial ---------- */
 .liturgia-leitura { margin-bottom: 24px; }
 .liturgia-quadro {

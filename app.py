@@ -115,6 +115,19 @@ def data_curta(iso):
     return d.strftime("%d/%m/%Y")
 
 
+@app.template_filter("quanto_falta")
+def quanto_falta(iso):
+    """Selo curto para missas próximas: Hoje, Amanhã ou Em N dias (até uma semana)."""
+    dias = (date.fromisoformat(iso) - date.fromisoformat(hoje_iso())).days
+    if dias == 0:
+        return "Hoje"
+    if dias == 1:
+        return "Amanhã"
+    if 1 < dias <= 6:
+        return f"Em {dias} dias"
+    return ""
+
+
 def csrf_token():
     if "csrf" not in session:
         session["csrf"] = secrets.token_urlsafe(32)
@@ -193,6 +206,62 @@ def index():
     escalas = carregar_escalas(db, [m["id"] for m in missas])
     return render_template("index.html", missas=missas, escalas=escalas, hoje=hoje,
                            avisos=listar_avisos(db))
+
+
+def _ics_texto(valor):
+    return (str(valor).replace("\\", "\\\\").replace(";", "\\;")
+            .replace(",", "\\,").replace("\r", "").replace("\n", "\\n"))
+
+
+@app.route("/missa/<int:mid>/agenda.ics")
+def agenda_missa(mid):
+    """Arquivo de calendário para o cerimoniário salvar a missa na agenda do celular."""
+    db = get_db()
+    m = db.execute("SELECT * FROM missas WHERE id = ? AND publicada = 1", (mid,)).fetchone()
+    if not m:
+        abort(404)
+    inicio = datetime.fromisoformat(f"{m['data']}T{m['hora']}").replace(tzinfo=FUSO)
+    fim = inicio + timedelta(hours=1)
+    utc = lambda d: d.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    equipe = carregar_escalas(db, [mid])[mid]
+    descricao = "Escala:\n" + "\n".join(f"{e['nome']} — {e['funcao']}" for e in equipe)
+    if m["recado"]:
+        descricao += "\n\nRecado: " + m["recado"]
+    linhas = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Escala do Limao//PT-BR", "CALSCALE:GREGORIAN",
+        "BEGIN:VEVENT",
+        f"UID:missa-{mid}@escala-limao",
+        f"DTSTAMP:{utc(datetime.now(timezone.utc))}",
+        f"DTSTART:{utc(inicio)}",
+        f"DTEND:{utc(fim)}",
+        "SUMMARY:" + _ics_texto(m["nome"]),
+        "LOCATION:" + _ics_texto("Paróquia Santo Antônio do Limão"),
+        "DESCRIPTION:" + _ics_texto(descricao),
+        "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT2H",
+        "DESCRIPTION:" + _ics_texto(m["nome"]), "END:VALARM",
+        "END:VEVENT", "END:VCALENDAR",
+    ]
+    return Response("\r\n".join(linhas) + "\r\n", mimetype="text/calendar", headers={
+        "Content-Disposition": f'attachment; filename="missa-{m["data"]}.ics"',
+    })
+
+
+@app.route("/manifest.webmanifest")
+def manifesto():
+    dados = {
+        "name": "Escala cerimoniarios do Limão",
+        "short_name": "Escala Limão",
+        "start_url": url_for("index"),
+        "display": "standalone",
+        "background_color": "#f6f3ea",
+        "theme_color": "#1f5a3d",
+        "lang": "pt-BR",
+        "icons": [
+            {"src": url_for("static", filename="img/icone-192.png"), "sizes": "192x192", "type": "image/png"},
+            {"src": url_for("static", filename="img/icone-512.png"), "sizes": "512x512", "type": "image/png"},
+        ],
+    }
+    return Response(json.dumps(dados, ensure_ascii=False), mimetype="application/manifest+json")
 
 
 @app.route("/saude")

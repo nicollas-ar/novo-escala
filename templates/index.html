@@ -12,18 +12,37 @@
     <p>Nenhuma missa marcada por enquanto.</p>
     <p class="suave">Assim que a próxima escala for publicada, ela aparece aqui.</p>
   </section>
+{% else %}
+  {% set nomes = namespace(lista=[]) %}
+  {% for m in missas %}{% for e in escalas[m.id] %}
+    {% if e.nome not in nomes.lista %}{% set nomes.lista = nomes.lista + [e.nome] %}{% endif %}
+  {% endfor %}{% endfor %}
+  {% if nomes.lista %}
+  <section class="busca-nome" hidden id="busca-nome">
+    <label for="filtro-nome">Quando eu sirvo?</label>
+    <div class="busca-linha">
+      <select id="filtro-nome">
+        <option value="">Mostrar todas as missas</option>
+        {% for n in nomes.lista|sort %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+      </select>
+    </div>
+    <p class="suave" id="filtro-resumo" role="status"></p>
+  </section>
+  {% endif %}
 {% endif %}
 
 <div class="lista-missas">
   {% for m in missas %}
+    {% set equipe = escalas[m.id] %}
     <article class="missa">
+      {% set falta = m.data|quanto_falta %}
+      {% if falta %}<span class="selo-hoje selo-topo">{{ falta }}</span>{% endif %}
       <h2>{{ m.nome }}</h2>
 
-      {% set equipe = escalas[m.id] %}
       {% if equipe %}
         <ul class="equipe">
           {% for e in equipe %}
-            <li>
+            <li data-nome="{{ e.nome }}">
               <img class="foto" src="{{ url_for('foto', nome=e.foto) if e.foto else url_for('static', filename='img/logo.jpg') }}"
                    alt="Foto de {{ e.nome }}" loading="lazy" width="76" height="76">
               <div class="pessoa">
@@ -39,10 +58,14 @@
 
       <footer class="missa-rodape">
         <span class="quando">{{ m.data|dia_semana }}, {{ m.data|data_extensa }}, às {{ m.hora|hora_fmt }}</span>
-        {% if m.data == hoje %}<span class="selo-hoje">Hoje</span>{% endif %}
+        <a class="btn btn-contorno btn-pequeno" href="{{ url_for('agenda_missa', mid=m.id) }}"
+           aria-label="Salvar {{ m.nome }} na agenda do celular">Salvar na agenda</a>
       </footer>
       {% if m.recado %}<p class="recado">{{ m.recado }}</p>{% endif %}
     </article>
   {% endfor %}
 </div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/filtro-nome.js') }}" defer></script>
 {% endblock %}

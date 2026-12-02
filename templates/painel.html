@@ -2,21 +2,21 @@
 {% block titulo %}Painel — Escala cerimoniarios do Limão{% endblock %}
 {% block classe_main %}estreito{% endblock %}
 {% block conteudo %}
-<section class="caixa" style="margin-bottom:24px">
-  <h2>Histórico de sorteios</h2>
-  <p class="suave">Consulte todos os sorteios registrados a partir de agora, inclusive de missas excluídas.</p>
-  <a class="btn btn-contorno" href="{{ url_for('historico_sorteios') }}">Ver histórico de sorteios</a>
-</section>
-<section class="lista-avisos" id="avisos" aria-labelledby="avisos-titulo">
-  <h2 id="avisos-titulo">Avisos publicados</h2>
-  {% if avisos %}
-    <p class="suave">Estes avisos aparecem no topo da página da escala.</p>
-    {% set gerenciar_avisos = true %}
-    {% include "_avisos.html" %}
-  {% else %}
-    <p class="suave">Nenhum aviso publicado.</p>
-  {% endif %}
-</section>
+{% set rascunhos = proximas|rejectattr("publicada")|list %}
+<h1 class="titulo-pagina">Painel</h1>
+<nav class="atalhos" aria-label="Atalhos do painel">
+  <a href="#missas">Próximas missas ({{ proximas|length }})</a>
+  <a href="#avisos">Avisos ({{ avisos|length }})</a>
+  {% if anteriores %}<a href="#anteriores">Anteriores</a>{% endif %}
+  <a href="{{ url_for('historico_sorteios') }}">Histórico de sorteios</a>
+  <a href="#backup">Backup</a>
+</nav>
+{% if rascunhos %}
+  <p class="aviso aviso-aviso">
+    {{ rascunhos|length }} escala{{ 's' if rascunhos|length > 1 }} em rascunho, ainda fora do site.
+    Revise e clique em “Publicar” em cada uma.
+  </p>
+{% endif %}
 {% if not proximas %}
   <section class="vazio">
     <p>Nenhuma missa marcada por enquanto.</p>
@@ -24,9 +24,9 @@
   </section>
 {% endif %}
 
-<div class="lista-missas">
+<div class="lista-missas" id="missas">
   {% for m in proximas %}
-    <article class="missa">
+    <article class="missa{% if not m.publicada %} missa-rascunho{% endif %}">
       <h2>{{ m.nome }}</h2>
 
       {% set equipe = escalas[m.id] %}
@@ -49,7 +49,8 @@
 
       <footer class="missa-rodape">
         <span class="quando">{{ m.data|dia_semana }}, {{ m.data|data_extensa }}, às {{ m.hora|hora_fmt }}</span>
-        {% if m.data == hoje %}<span class="selo-hoje">Hoje</span>{% endif %}
+        {% set falta = m.data|quanto_falta %}
+        {% if falta %}<span class="selo-hoje">{{ falta }}</span>{% endif %}
         {% if not m.publicada %}<span class="selo-status rascunho">Rascunho: ainda não está no site</span>{% endif %}
         {% if not m.publicada %}
           <a class="btn btn-contorno btn-pequeno" href="{{ url_for('editar_funcoes', mid=m.id) }}">Editar funções</a>
@@ -84,8 +85,22 @@
   {% endfor %}
 </div>
 
+<section class="lista-avisos secao-painel" id="avisos" aria-labelledby="avisos-titulo">
+  <div class="cabecalho-painel">
+    <h2 id="avisos-titulo">Avisos publicados</h2>
+    <a class="btn btn-ouro btn-pequeno" href="{{ url_for('novo_aviso') }}">Adicionar aviso</a>
+  </div>
+  {% if avisos %}
+    <p class="suave">Estes avisos aparecem no topo da página da escala.</p>
+    {% set gerenciar_avisos = true %}
+    {% include "_avisos.html" %}
+  {% else %}
+    <p class="suave">Nenhum aviso publicado.</p>
+  {% endif %}
+</section>
+
 {% if anteriores %}
-<section class="caixa" style="margin-top:28px">
+<section class="caixa" id="anteriores" style="margin-top:28px">
   <h2>Missas anteriores</h2>
   <p class="suave">Elas já saíram da tela inicial, mas continuam valendo para o rodízio.</p>
   <div class="tabela-rolagem">
@@ -111,7 +126,7 @@
 </section>
 {% endif %}
 
-<section class="caixa" style="margin-top:28px">
+<section class="caixa" id="backup" style="margin-top:28px">
   <h2>Backup</h2>
   <p class="suave">Baixe uma cópia de todas as missas e escalas de vez em quando e guarde no seu computador ou no Google Drive. Se algum dia os dados sumirem, é possível restaurar por aqui.</p>
   <div class="acoes">

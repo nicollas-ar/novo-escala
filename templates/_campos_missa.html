@@ -21,8 +21,10 @@
   <div class="acoes-linha">
     <button type="button" class="btn btn-pequeno btn-contorno" data-marcar="todos">Marcar todos</button>
     <button type="button" class="btn btn-pequeno btn-contorno" data-marcar="nenhum">Limpar</button>
-    <span class="suave" id="contador-disp"></span>
+    <span class="suave" id="contador-disp" aria-live="polite"></span>
   </div>
+  <input type="search" id="busca-disp" class="busca-disp" placeholder="Buscar pelo nome…"
+         aria-label="Buscar cerimoniário pelo nome" autocomplete="off" hidden>
   <div class="disponiveis">
     {% for c in cerimoniarios %}
       <label class="pessoa-check">
